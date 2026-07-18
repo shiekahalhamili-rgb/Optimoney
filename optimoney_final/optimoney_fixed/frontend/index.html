@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Optimoney — AI Banking Assistant</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div id="app" class="app">
+
+  <!-- ============ TOP NAVBAR ============ -->
+  <header class="navbar">
+    <div class="navbar-left">
+      <button id="sidebar-toggle" class="icon-btn mobile-only" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="navbar-brand">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="2" y="8" width="28" height="18" rx="4" fill="#0B1F3A"/>
+          <rect x="2" y="8" width="28" height="5" rx="2" fill="#0F9D66"/>
+          <circle cx="24" cy="20" r="3" fill="#F6F7F9"/>
+        </svg>
+        <span data-i18n="brand">Optimoney</span>
+      </div>
+    </div>
+
+    <div class="navbar-actions">
+      <div class="lang-toggle" id="lang-toggle" role="group" aria-label="Language">
+        <button class="lang-btn active" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="ar">AR</button>
+      </div>
+
+      <button id="upload-btn" class="upload-nav-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 16V4M12 4L7 9M12 4l5 5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="upload-nav-btn-label" data-i18n="uploadFile">Upload file</span>
+      </button>
+
+      <button id="chat-toggle" class="icon-btn mobile-only" aria-label="AI Advisor">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Overlay backdrop for mobile sidebar/chat drawers -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+  <div class="app-body">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside class="sidebar" id="sidebar">
+      <span class="sidebar-label" data-i18n="account">Account</span>
+      <div class="select-wrap">
+        <select id="customer-select"></select>
+      </div>
+
+      <div id="dataset-badge" class="dataset-badge"></div>
+
+      <nav class="sidebar-nav">
+        <a href="#section-overview" class="sidebar-nav-item active" data-i18n="navOverview">Overview</a>
+        <a href="#section-charts" class="sidebar-nav-item" data-i18n="navAnalytics">Analytics</a>
+        <a href="#section-insights" class="sidebar-nav-item" data-i18n="navInsights">Insights</a>
+        <a href="#section-planning" class="sidebar-nav-item" data-i18n="navPlanning">Planning</a>
+        <a href="#section-transactions" class="sidebar-nav-item" data-i18n="navTransactions">Transactions</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="ollama-indicator" id="ollama-indicator">
+          <span class="dot"></span>
+          <span id="ollama-indicator-text" data-i18n="advisorEyebrow">AI Financial Advisor</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main-column">
+      <main class="dashboard" id="dashboard">
+
+        <!-- Empty state (shown if nothing loaded) -->
+        <section id="empty-state" class="empty-state hidden">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M12 16V4M12 4L7 9M12 4l5 5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h2 data-i18n="emptyTitle">No data loaded yet</h2>
+          <p data-i18n="emptySub">Upload an Excel or CSV file to see your dashboard.</p>
+        </section>
+
+        <!-- Loaded dashboard -->
+        <div id="dashboard-content" class="hidden">
+
+          <!-- ===== Hero row: balance + health score ===== -->
+          <section class="grid-row hero-row" id="section-overview">
+            <div class="wallet-card">
+              <div class="wallet-card-top">
+                <span class="wallet-label" data-i18n="currentBalance">Current Balance</span>
+                <svg width="26" height="18" viewBox="0 0 26 18" fill="none" aria-hidden="true">
+                  <rect width="26" height="18" rx="3" fill="#0F9D66" opacity="0.85"/>
+                  <rect x="3" y="4" width="8" height="6" rx="1.5" fill="#0B1F3A" opacity="0.5"/>
+                </svg>
+              </div>
+              <div class="wallet-amount" id="metric-balance">—</div>
+              <div class="wallet-card-bottom">
+                <span id="wallet-customer-id" class="wallet-id">—</span>
+                <span id="wallet-risk" class="wallet-risk">—</span>
+              </div>
+            </div>
+
+            <div class="card health-card">
+              <div class="card-head">
+                <span class="eyebrow" data-i18n="healthScore">Financial Health Score</span>
+              </div>
+              <div class="health-gauge-row">
+                <div class="gauge-wrap">
+                  <svg viewBox="0 0 120 120" class="gauge-svg">
+                    <circle cx="60" cy="60" r="52" class="gauge-track"/>
+                    <circle cx="60" cy="60" r="52" class="gauge-fill" id="health-gauge-fill"/>
+                  </svg>
+                  <div class="gauge-center">
+                    <span id="metric-health" class="gauge-score">—</span>
+                    <span class="gauge-max">/100</span>
+                  </div>
+                </div>
+                <div class="health-legend">
+                  <span id="health-band" class="health-band">—</span>
+                  <p id="health-sub" class="health-sub muted"></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== Metrics row ===== -->
+          <section class="grid-row metrics-grid">
+            <div class="card metric-card">
+              <div class="metric-icon income-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 19V5M12 5l-6 6M12 5l6 6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="metric-label" data-i18n="monthlyIncome">Monthly Income</span>
+              <span id="metric-income" class="metric-value">—</span>
+            </div>
+            <div class="card metric-card">
+              <div class="metric-icon expense-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14M12 19l-6-6M12 19l6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="metric-label" data-i18n="monthlyExpenses">Monthly Expenses</span>
+              <span id="metric-expenses" class="metric-value">—</span>
+            </div>
+            <div class="card metric-card">
+              <div class="metric-icon savings-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke-linecap="round"/>
+                  <circle cx="12" cy="12" r="4.5"/>
+                </svg>
+              </div>
+              <span class="metric-label" data-i18n="savings">Savings</span>
+              <span id="metric-savings" class="metric-value">—</span>
+            </div>
+            <div class="card metric-card eom-card" id="eom-card">
+              <div class="metric-icon eom-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 3v18h18" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M7 15l4-5 3 3 5-7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <span class="metric-label" data-i18n="eomBalance">Expected End-of-Month Balance</span>
+              <span id="metric-eom" class="metric-value">—</span>
+              <div class="eom-meta">
+                <span id="eom-trend-badge" class="eom-trend-badge">—</span>
+                <span id="eom-confidence-badge" class="eom-confidence-badge">—</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== Charts row ===== -->
+          <section class="grid-row charts-grid" id="section-charts">
+            <div class="card chart-card">
+              <span class="eyebrow" data-i18n="spendingTrend">Spending Trend</span>
+              <div class="chart-canvas-wrap">
+                <canvas id="spending-line-chart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <span class="eyebrow" data-i18n="spendingByCategory">Spending by Category</span>
+              <div class="chart-canvas-wrap">
+                <canvas id="category-doughnut-chart"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== Insights row ===== -->
+          <section class="grid-row insights-grid" id="section-insights">
+            <div class="card">
+              <div class="card-head">
+                <span class="eyebrow" data-i18n="aiInsights">AI Insights</span>
+              </div>
+              <ul id="insights-list" class="insight-list">
+                <li class="insight-item skeleton">—</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <span class="eyebrow" data-i18n="smartRecommendations">Smart Recommendations</span>
+              </div>
+              <ul id="recommendations-list" class="recommendation-list">
+                <li class="recommendation-item skeleton">—</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- ===== Planning row: Savings Goal Planner + What Happens If ===== -->
+          <section class="grid-row planning-grid" id="section-planning">
+
+            <div class="card goal-card">
+              <div class="card-head">
+                <span class="eyebrow" data-i18n="goalPlanner">Savings Goal Planner</span>
+              </div>
+              <form id="goal-form" class="goal-form">
+                <label class="field">
+                  <span data-i18n="goalNameLabel">Goal name</span>
+                  <input type="text" id="goal-name" data-i18n-placeholder="goalNamePlaceholder" placeholder="e.g. Vacation" />
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span data-i18n="goalAmountLabel">Target amount (SAR)</span>
+                    <input type="number" id="goal-amount" min="1" step="1" placeholder="8000" />
+                  </label>
+                  <label class="field">
+                    <span data-i18n="goalDateLabel">Target date</span>
+                    <input type="month" id="goal-date" />
+                  </label>
+                </div>
+                <button type="submit" class="primary-btn" data-i18n="goalCalculate">Calculate</button>
+              </form>
+
+              <div id="goal-result" class="goal-result hidden">
+                <div class="goal-progress-track">
+                  <div id="goal-progress-fill" class="goal-progress-fill"></div>
+                </div>
+                <div class="goal-stat-grid">
+                  <div class="goal-stat"><span data-i18n="goalMonthly">Monthly</span><strong id="goal-monthly">—</strong></div>
+                  <div class="goal-stat"><span data-i18n="goalWeekly">Weekly</span><strong id="goal-weekly">—</strong></div>
+                  <div class="goal-stat"><span data-i18n="goalDaily">Daily</span><strong id="goal-daily">—</strong></div>
+                  <div class="goal-stat"><span data-i18n="goalCompletion">Est. completion</span><strong id="goal-completion">—</strong></div>
+                </div>
+                <p id="goal-feasibility" class="goal-feasibility"></p>
+                <p id="goal-ai-note" class="goal-ai-note muted hidden"></p>
+              </div>
+            </div>
+
+            <div class="card whatif-card">
+              <div class="card-head">
+                <span class="eyebrow" data-i18n="whatIfTitle">What Happens If...?</span>
+              </div>
+              <form id="whatif-form" class="whatif-form">
+                <input type="text" id="whatif-input" data-i18n-placeholder="whatIfPlaceholder" placeholder="I spend 500 SAR less every month" autocomplete="off" />
+                <button type="submit" class="primary-btn" data-i18n="whatIfSimulate">Simulate</button>
+              </form>
+              <div class="whatif-chips" id="whatif-chips">
+                <button type="button" class="suggestion-chip" data-i18n="whatIfChip1">I spend 500 SAR less every month</button>
+                <button type="button" class="suggestion-chip" data-i18n="whatIfChip2">What if I receive a bonus of 3000 SAR?</button>
+                <button type="button" class="suggestion-chip" data-i18n="whatIfChip3">What if my rent increases by 10%?</button>
+              </div>
+
+              <div id="whatif-result" class="whatif-result hidden">
+                <div class="whatif-verdict" id="whatif-verdict">—</div>
+                <p id="whatif-assumption" class="whatif-assumption muted"></p>
+                <div class="whatif-compare">
+                  <div class="whatif-col">
+                    <span class="whatif-col-label" data-i18n="whatIfBefore">Before</span>
+                    <strong id="whatif-before-balance">—</strong>
+                    <span id="whatif-before-score" class="whatif-score">—</span>
+                  </div>
+                  <div class="whatif-arrow">→</div>
+                  <div class="whatif-col">
+                    <span class="whatif-col-label" data-i18n="whatIfAfter">After</span>
+                    <strong id="whatif-after-balance">—</strong>
+                    <span id="whatif-after-score" class="whatif-score">—</span>
+                  </div>
+                </div>
+                <p id="whatif-savings-diff" class="whatif-savings-diff"></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== Recent Transactions ===== -->
+          <section class="grid-row transactions-grid" id="section-transactions">
+            <div class="card transactions-card">
+              <div class="card-head">
+                <span class="eyebrow" data-i18n="recentTransactions">Recent Transactions</span>
+              </div>
+              <div id="transactions-list" class="transactions-list">
+                <div class="tx-row skeleton">—</div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- ============ AI CHAT PANEL ============ -->
+    <aside class="chat-panel" id="chat-panel">
+      <div class="chat-header">
+        <span class="eyebrow" data-i18n="advisorEyebrow">AI Financial Advisor</span>
+        <h3 data-i18n="advisorTitle">How can I help today?</h3>
+      </div>
+
+      <div id="chat-messages" class="chat-messages">
+        <div class="chat-bubble assistant">
+          <div class="bubble-content" data-i18n="advisorGreeting">Hello! I've reviewed your account. Ask me anything about your finances.</div>
+          <span class="bubble-time" data-live-time></span>
+        </div>
+      </div>
+
+      <div class="chat-suggestions" id="chat-suggestions">
+        <button class="suggestion-chip" data-i18n="suggestion1">Will my balance last until payday?</button>
+        <button class="suggestion-chip" data-i18n="suggestion2">How can I save more?</button>
+        <button class="suggestion-chip" data-i18n="suggestion3">Can I save 4,000 SAR in 4 months?</button>
+      </div>
+
+      <form id="chat-form" class="chat-input-row">
+        <input id="chat-input" type="text" data-i18n-placeholder="chatPlaceholder" placeholder="Type a question…" autocomplete="off" />
+        <button type="submit" class="send-btn" aria-label="Send">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M22 2 11 13" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 2 15 22l-4-9-9-4 20-7Z" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </form>
+    </aside>
+  </div>
+</div>
+
+<!-- Upload modal -->
+<div id="upload-modal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <button id="upload-modal-close" class="modal-close" aria-label="Close">×</button>
+    <h3 data-i18n="uploadModalTitle">Upload transactions</h3>
+    <p class="muted" data-i18n="uploadModalSub">Replace the current dataset with your own .xlsx or .csv file.</p>
+
+    <label for="file-input" id="dropzone" class="dropzone">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 16V4M12 4L7 9M12 4l5 5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span data-i18n="dropzoneTitle">Click to upload, or drag a file here</span>
+      <span class="dropzone-sub">.xlsx or .csv</span>
+      <input id="file-input" type="file" accept=".xlsx,.xls,.csv" hidden />
+    </label>
+
+    <div id="upload-progress" class="upload-progress hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="upload-progress-text" data-i18n="uploadProgress">Reading your transactions…</p>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay" class="loading-overlay hidden">
+  <div class="spinner spinner-lg" aria-hidden="true"></div>
+  <p data-i18n="loadingDashboard">Preparing your dashboard…</p>
+</div>
+
+<!-- Toasts -->
+<div id="toast-container" class="toast-container"></div>
+
+<script src="assets/vendor/chart.umd.min.js"></script>
+<script src="assets/vendor/marked.min.js"></script>
+<script src="assets/vendor/purify.min.js"></script>
+<script src="translations.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/whatif.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
